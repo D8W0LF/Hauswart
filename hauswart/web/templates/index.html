@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Übersicht{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>GOA-Licht</h2>
+  <div id="strip" class="strip">
+    {% for c in status.leds %}<span style="background: {{ c }}"></span>{% endfor %}
+  </div>
+  {% if status.waste.active %}
+    <p class="big">Heute raus:
+      {% for k in status.waste.active %}<span class="badge" style="--c: {{ categories[k].color }}">{{ categories[k].name }}</span>{% endfor %}
+    </p>
+    <form method="post" action="{{ url_for('dismiss') }}">
+      <button type="submit">Ist draußen – Licht aus</button>
+    </form>
+  {% else %}
+    <p class="muted">Gerade muss keine Tonne raus.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Nächste Abholungen</h2>
+  {% if upcoming %}
+  <table>
+    {% for p in upcoming %}
+    <tr>
+      <td>{{ p.date | datum }}</td>
+      <td>
+        {% for k in p.categories %}<span class="badge" style="--c: {{ categories[k].color if k in categories else '#888' }}">{{ categories[k].name if k in categories else k }}</span>{% endfor %}
+        {% if not p.categories %}<span class="muted">{{ p.summary }} (nicht zugeordnet)</span>{% endif %}
+      </td>
+      <td>
+        {% if p.date.isoformat() in dismissed %}
+          <form method="post" action="{{ url_for('undismiss', day=p.date.isoformat()) }}" class="inline">
+            <button class="link" type="submit">quittiert – rückgängig</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+    <p class="muted">Kein Kalender geladen. <a href="{{ url_for('calendar') }}">Jetzt hochladen</a></p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Wärmepumpe</h2>
+  {% set hp = status.heatpump %}
+  {% if not hp.enabled %}
+    <p class="muted">Überwachung ist in der config.yaml deaktiviert.</p>
+  {% else %}
+  <p id="hp-state" class="state
+     {%- if hp.fault %} bad{% elif not hp.reachable %} warn{% elif hp.message %} warn{% elif hp.online %} good{% endif %}">
+    {% if hp.fault %}Störung{% if hp.error_number %} Nr. {{ hp.error_number }}{% endif %}
+    {% elif not hp.reachable %}Keine Verbindung
+    {% elif hp.message %}Meldung Nr. {{ hp.error_number }}
+    {% elif hp.online %}In Ordnung
+    {% else %}Warte auf erste Abfrage …{% endif %}
+  </p>
+  <table>
+    <tr><td>Betriebsart WP</td><td>{{ hp.hp_mode }}</td></tr>
+    <tr><td>Betriebsart System</td><td>{{ hp.system_mode }}</td></tr>
+    <tr><td>Außentemperatur</td><td>{{ '%.1f °C' % hp.outdoor_temp if hp.outdoor_temp is not none else '–' }}</td></tr>
+    <tr><td>Letzte Abfrage</td><td>{{ hp.last_update | zeit }}</td></tr>
+    {% if hp.last_error %}<tr><td>Letzter Fehler</td><td>{{ hp.last_error }}</td></tr>{% endif %}
+  </table>
+  {% if hp.history %}
+  <h3>Verlauf</h3>
+  <table>
+    {% for h in hp.history %}
+    <tr><td>{{ h.time | zeit }}</td><td>{{ h.text }}{% if h.number %} (Nr. {{ h.number }}){% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+  // LED-Vorschau live aktualisieren; bei Statuswechsel Seite neu laden
+  const initial = {{ status.waste.active | tojson }}.join() + "|" + {{ (status.heatpump.fault, status.heatpump.reachable, status.heatpump.error_number) | tojson }}.join();
+  setInterval(async () => {
+    try {
+      const s = await (await fetch("{{ url_for('api_status') }}")).json();
+      const strip = document.getElementById("strip");
+      s.leds.forEach((c, i) => { if (strip.children[i]) strip.children[i].style.background = c; });
+      const now = s.waste.active.join() + "|" + [s.heatpump.fault, s.heatpump.reachable, s.heatpump.error_number].join();
+      if (now !== initial) location.reload();
+    } catch (e) {}
+  }, 1000);
+</script>
+{% endblock %}

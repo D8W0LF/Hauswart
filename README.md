@@ -1,0 +1,132 @@
+# Hauswart
+
+Hauswart läuft auf einem Raspberry Pi in der Garage und übernimmt zwei Aufgaben:
+
+1. **GOA-Licht** – ein NeoPixel-Streifen zeigt an, ob und welche Mülltonne an die Straße muss.
+   Der Abfuhrkalender kommt als ICS-Datei (Upload in der Weboberfläche) oder optional per
+   Abo-Adresse des Entsorgers, die regelmäßig abgerufen wird.
+2. **Wärmepumpen-Überwachung** – eine IDM-Wärmepumpe (Navigator-Regelung) wird per Modbus-TCP
+   abgefragt. Störungen erscheinen in der Weboberfläche und auf Wunsch am LED-Streifen.
+
+Die Weboberfläche (Standard: `http://<pi>:8080`) hat drei Seiten:
+
+| Seite | Inhalt |
+|---|---|
+| Übersicht | Live-Vorschau des Streifens, fällige Tonnen mit „Ist draußen – Licht aus“, nächste Abholungen, Status und Störungsverlauf der Wärmepumpe |
+| Kalender | ICS hochladen, Abo-Adresse hinterlegen, nicht zugeordnete Termine |
+| Einstellungen | Müllarten mit Farbe und Suchbegriffen, Leuchtzeitraum, Helligkeit, Alarmdarstellung, Farbtest |
+
+## Funktionsweise
+
+**Müllarten:** Jeder Kalendertermin wird über Suchbegriffe einer Müllart zugeordnet
+(z. B. „Bio“ → Biotonne). Ein Termin mit mehreren Treffern zählt für alle. Termine ohne
+Treffer werden ignoriert und auf der Kalenderseite aufgelistet. Wiederholungsregeln (RRULE)
+werden aufgelöst.
+
+**Leuchtzeitraum:** Standard ist „Vortag ab 15:00 bis Abholtag 10:00“, einstellbar.
+Stehen mehrere Tonnen an, wird der Streifen in gleich große Abschnitte geteilt
+(Reihenfolge wie in den Einstellungen) oder wechselt alle 2 Sekunden die Farbe.
+Mit „Ist draußen – Licht aus“ wird die Anzeige für diesen Abholtag quittiert.
+
+**Wärmepumpen-Alarm:**
+
+| Zustand | Weboberfläche | LED-Streifen (Standard) |
+|---|---|---|
+| Summenstörung aktiv | „Störung Nr. …“ in Rot, Eintrag im Verlauf | Ganzer Streifen blinkt rot im Wechsel mit der Müllanzeige |
+| Meldung ohne Summenstörung | „Meldung Nr. …“ | nichts (einschaltbar) |
+| WP nicht erreichbar (4 Fehlversuche) | „Keine Verbindung“ | letzte LED magenta |
+
+Alternativ kann eine Störung nur an der letzten LED angezeigt werden. Hauswart liest
+ausschließlich, es werden keine Werte in die Wärmepumpe geschrieben und Störungen nicht quittiert.
+
+## Hardware
+
+* Raspberry Pi (3, 4, Zero 2 W oder 5) mit Raspberry Pi OS Bookworm oder neuer
+* WS2812B-/NeoPixel-Streifen, eigenes 5-V-Netzteil (pro LED bis 60 mA bei Vollweiß)
+* Datenleitung an **GPIO18 (Pin 12)**, Masse von Pi und Netzteil verbinden.
+  Empfohlen: Pegelwandler 3,3 V → 5 V (z. B. 74AHCT125) und 330-Ω-Widerstand in der Datenleitung.
+* Die IDM-Regelung muss im Netzwerk erreichbar sein und Modbus-TCP muss aktiviert sein
+  (Gebäudeleittechnik/Modbus TCP in der Navigator-Fachmann-Ebene bzw. durch den IDM-Service; Port 502).
+
+## Installation
+
+```bash
+git clone https://github.com/d8w0lf/hauswart.git
+cd hauswart
+sudo ./scripts/install.sh
+sudo nano /etc/hauswart/config.yaml   # LED-Anzahl, GPIO, IP der Wärmepumpe
+sudo systemctl restart hauswart
+```
+
+Das Skript erkennt das Pi-Modell (Pi 5 braucht einen anderen NeoPixel-Treiber), legt eine
+virtuelle Umgebung in `/opt/hauswart` an und richtet den systemd-Dienst `hauswart` ein.
+
+| Pfad | Inhalt |
+|---|---|
+| `/etc/hauswart/config.yaml` | Systemkonfiguration (Hardware, Wärmepumpe, Port, Login) |
+| `/var/lib/hauswart/settings.json` | Einstellungen aus der Weboberfläche |
+| `/var/lib/hauswart/calendar.ics` | aktueller Abfuhrkalender |
+| `/var/lib/hauswart/state.json` | quittierte Abholtage, Störungsverlauf |
+
+Nützliche Befehle:
+
+```bash
+journalctl -u hauswart -f        # Log verfolgen
+sudo systemctl restart hauswart  # nach Änderung der config.yaml
+```
+
+Update: `git pull && sudo ./scripts/install.sh` (Konfiguration und Daten bleiben erhalten).
+
+## Konfiguration
+
+Siehe [`config.example.yaml`](config.example.yaml). Die wichtigsten Punkte:
+
+* `led.driver`: `neopixel` (Pi 1–4/Zero), `pi5` oder `simulator` (ohne Hardware)
+* `led.count`, `led.gpio`, `led.pixel_order`
+* `heatpump.host`: IP-Adresse der Navigator-Regelung
+* `heatpump.profile`: `navigator_2` (Navigator 2.0/Pro/10) oder `navigator_1x` (Navigator 1.0/1.7)
+* `web.username`/`web.password`: optionaler Login für die Weboberfläche
+
+### Modbus-Register
+
+| Profil | Register | Typ | Bedeutung |
+|---|---|---|---|
+| `navigator_2` (Holding, FC03) | 1000 | FLOAT | Außentemperatur |
+| | 1004 | WORD | Meldungs-/Störungsnummer |
+| | 1005 | UCHAR | Betriebsart System |
+| | 1090 | UCHAR | Betriebsart Wärmepumpe |
+| | 1099 | UCHAR | Summenstörung Wärmepumpe |
+| `navigator_1x` (Input, FC04) | 1000 | FLOAT | Außentemperatur |
+| | 1500 | UCHAR | Aktuelle Störungsnummer |
+| | 1501 | UCHAR | Betriebsart Wärmepumpe |
+
+FLOAT-Werte belegen zwei Register, das niederwertige Wort kommt zuerst.
+Quellen: IDM-Dokumentation „Modbus TCP Navigator 1.0 und 1.7“ (812049) sowie die
+Registertabelle der Open-Source-Bibliothek
+[idm-heatpump-api](https://github.com/Xerolux/idm-heatpump-api) für Navigator 2.0/10.
+
+## Entwicklung
+
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+pytest
+python -m hauswart                      # ohne Konfig: Simulator, WP aus, Daten in ./data
+python -m hauswart -c config.yaml       # eigene Konfig (z. B. led.driver: simulator)
+```
+
+Projektaufbau:
+
+```
+hauswart/
+  config.py      Systemkonfiguration (YAML)
+  settings.py    Einstellungen aus der Weboberfläche (JSON) mit Validierung
+  waste.py       ICS einlesen, Termine zuordnen, Leuchtzeitraum berechnen
+  heatpump.py    Modbus-TCP-Abfrage der IDM, Störungsverlauf
+  led.py         Anzeigebild berechnen, NeoPixel-/Simulator-Treiber
+  controller.py  verbindet alles, Hintergrund-Threads
+  web/           Flask-App mit Templates
+systemd/         Dienstdatei
+scripts/         Installationsskript
+tests/           pytest
+```
