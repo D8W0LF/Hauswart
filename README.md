@@ -63,6 +63,10 @@ sudo nano /etc/hauswart/config.yaml   # LED-Anzahl, GPIO, IP der Wärmepumpe
 sudo systemctl restart hauswart
 ```
 
+Danach ist die Weboberfläche unter `http://<IP-des-Pi>:8080` erreichbar, im eigenen
+Netz also z. B. **http://192.168.1.102:8080**. Damit die Adresse gleich bleibt, sollte der
+Pi im Router eine feste IP (DHCP-Reservierung) bekommen.
+
 Das Skript erkennt das Pi-Modell (Pi 5 braucht einen anderen NeoPixel-Treiber), legt eine
 virtuelle Umgebung in `/opt/hauswart` an und richtet den systemd-Dienst `hauswart` ein.
 
