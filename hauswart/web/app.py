@@ -83,6 +83,7 @@ def create_app(ctrl: Controller) -> Flask:
             upcoming=ctrl.calendar.upcoming(now, 8),
             dismissed=set(ctrl.calendar.dismissed()),
             today=now.date(),
+            calendar_warning=ctrl.calendar.coverage_warning(now.date()),
         )
 
     @app.get("/api/status")
@@ -113,6 +114,7 @@ def create_app(ctrl: Controller) -> Flask:
             info=ctrl.calendar.info,
             upcoming=ctrl.calendar.upcoming(now, 60),
             url=ctrl.settings.get()["calendar"]["url"],
+            calendar_warning=ctrl.calendar.coverage_warning(now.date()),
         )
 
     @app.post("/calendar/upload")

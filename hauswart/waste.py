@@ -187,6 +187,18 @@ class CalendarStore:
         today = now.date()
         return [p for p in self.pickups() if p.date >= today][:limit]
 
+    def coverage_warning(self, today: dt.date, warn_days: int = 30) -> str:
+        """Hinweis, wenn der Kalender bald endet (Datei muss von Hand erneuert werden)."""
+        dates = [p.date for p in self.pickups() if p.categories]
+        if not dates:
+            return "Kein Abfuhrkalender geladen. Bitte eine ICS-Datei hochladen."
+        last = max(dates)
+        if last < today:
+            return f"Der Abfuhrkalender ist abgelaufen (letzter Termin {last:%d.%m.%Y}). Bitte die neue Datei hochladen."
+        if (last - today).days <= warn_days:
+            return f"Der Abfuhrkalender endet am {last:%d.%m.%Y}. Bitte rechtzeitig die neue Datei hochladen."
+        return ""
+
     def dismissed(self) -> list[str]:
         with self._lock:
             return list(self._dismissed)

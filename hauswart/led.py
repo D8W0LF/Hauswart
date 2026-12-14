@@ -99,9 +99,42 @@ class SimulatorDriver(LedDriver):
             log.debug("LED-Simulator: %s", summary)
 
 
-class NeoPixelDriver(LedDriver):  # pragma: no cover - benötigt Hardware
-    """Adafruit-CircuitPython-NeoPixel. Funktioniert auf Pi 1-4 (rpi_ws281x)
-    und mit installiertem ``Adafruit-Blinka-Raspberry-Pi5-Neopixel`` auch auf dem Pi 5."""
+# GPIO -> PWM/PCM/SPI-Kanal für rpi_ws281x
+WS281X_CHANNELS = {12: 0, 18: 0, 10: 0, 21: 0, 13: 1, 19: 1}
+
+
+class Ws281xDriver(LedDriver):
+    """Raspberry Pi 1-4 / Zero: rpi_ws281x direkt (ohne Adafruit Blinka).
+
+    Benötigt root. Bei GPIO18 (PWM) muss der analoge Audioausgang abgeschaltet
+    sein (``dtparam=audio=off``), das erledigt scripts/install.sh.
+    """
+
+    def __init__(self, cfg: LedConfig):
+        super().__init__(cfg)
+        from rpi_ws281x import PixelStrip, ws
+
+        if cfg.gpio not in WS281X_CHANNELS:
+            raise ValueError(f"GPIO{cfg.gpio} wird von rpi_ws281x nicht unterstützt (18, 12, 13, 19, 10, 21)")
+        order = cfg.pixel_order.upper()
+        strip_type = getattr(ws, f"WS2811_STRIP_{order}", None) if len(order) == 3 else getattr(ws, f"SK6812_STRIP_{order}", None)
+        if strip_type is None:
+            raise ValueError(f"Unbekannte Farbreihenfolge: {cfg.pixel_order}")
+        self._strip = PixelStrip(
+            cfg.count, cfg.gpio, freq_hz=800_000, dma=10, invert=False,
+            brightness=255, channel=WS281X_CHANNELS[cfg.gpio], strip_type=strip_type,
+        )
+        self._strip.begin()
+
+    def _write(self, frame: list[RGB]) -> None:
+        for i, (r, g, b) in enumerate(frame):
+            self._strip.setPixelColor(i, (r << 16) | (g << 8) | b)
+        self._strip.show()
+
+
+class Pi5Driver(LedDriver):  # pragma: no cover - benötigt Hardware
+    """Raspberry Pi 5: Adafruit CircuitPython NeoPixel mit dem PIO-Treiber
+    ``Adafruit-Blinka-Raspberry-Pi5-Neopixel``."""
 
     def __init__(self, cfg: LedConfig):
         super().__init__(cfg)
@@ -125,7 +158,7 @@ def create_driver(cfg: LedConfig) -> LedDriver:
     if cfg.driver == "simulator":
         return SimulatorDriver(cfg)
     try:
-        return NeoPixelDriver(cfg)
+        return Pi5Driver(cfg) if cfg.driver == "pi5" else Ws281xDriver(cfg)
     except Exception:
         log.exception("NeoPixel-Treiber konnte nicht gestartet werden – nutze Simulator")
         return SimulatorDriver(cfg)

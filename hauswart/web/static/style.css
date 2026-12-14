@@ -39,3 +39,5 @@ td input:not([type=color]) { width: 100%; }
 .grid label { display: flex; flex-direction: column; gap: .2rem; }
 .grid label:has(input[type=checkbox]) { flex-direction: row; align-items: center; gap: .5rem; }
 .buttons { display: flex; flex-wrap: wrap; gap: .4rem; }
+details.card summary { cursor: pointer; color: var(--muted); }
+details.card[open] summary { margin-bottom: .7rem; }

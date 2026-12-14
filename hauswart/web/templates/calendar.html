@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Kalender{% endblock %}
 {% block content %}
+{% if calendar_warning %}<div class="flash error">{{ calendar_warning }}</div>{% endif %}
 <section class="card">
   <h2>Kalenderdatei hochladen</h2>
   <form method="post" action="{{ url_for('calendar_upload') }}" enctype="multipart/form-data">
@@ -10,16 +11,16 @@
   <p class="muted">ICS-Datei vom Entsorger (z. B. Abfallkalender-Export). Der bisherige Kalender wird ersetzt.</p>
 </section>
 
-<section class="card">
-  <h2>Automatisch abrufen (optional)</h2>
+<details class="card">
+  <summary>Optional: Kalender automatisch aus dem Internet abrufen</summary>
   <form method="post" action="{{ url_for('calendar_url') }}">
     <label>ICS-Adresse
       <input type="url" name="url" value="{{ url }}" placeholder="https://… oder webcal://…" pattern="(https?|webcal)://.*">
     </label>
     <button type="submit">Speichern und abrufen</button>
   </form>
-  <p class="muted">Viele Entsorger bieten einen Abo-Link an. Leer lassen, um nur per Upload zu arbeiten.</p>
-</section>
+  <p class="muted">Nur nötig, falls der Entsorger einmal einen Abo-Link anbietet. Leer lassen = nur Upload.</p>
+</details>
 
 <section class="card">
   <h2>Status</h2>

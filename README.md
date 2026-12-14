@@ -3,8 +3,9 @@
 Hauswart läuft auf einem Raspberry Pi in der Garage und übernimmt zwei Aufgaben:
 
 1. **GOA-Licht** – ein NeoPixel-Streifen zeigt an, ob und welche Mülltonne an die Straße muss.
-   Der Abfuhrkalender kommt als ICS-Datei (Upload in der Weboberfläche) oder optional per
-   Abo-Adresse des Entsorgers, die regelmäßig abgerufen wird.
+   Der Abfuhrkalender wird als ICS-Datei in der Weboberfläche hochgeladen. Rechtzeitig bevor
+   der Kalender endet, erinnert die Übersicht daran, die neue Datei hochzuladen. (Falls ein
+   Entsorger einmal einen Abo-Link anbietet, kann dieser optional hinterlegt werden.)
 2. **Wärmepumpen-Überwachung** – eine IDM-Wärmepumpe (Navigator-Regelung) wird per Modbus-TCP
    abgefragt. Störungen erscheinen in der Weboberfläche und auf Wunsch am LED-Streifen.
 
@@ -46,7 +47,9 @@ Alternativ kann eine Störung nur an der letzten LED angezeigt werden.
 
 ## Hardware
 
-* Raspberry Pi (3, 4, Zero 2 W oder 5) mit Raspberry Pi OS Bookworm oder neuer
+* Raspberry Pi (im Einsatz: **Pi 3 Model B**; ebenso 2, 4, Zero 2 W oder 5) mit
+  **Raspberry Pi OS Bookworm oder neuer** (32- oder 64-bit, Lite reicht). Ältere Versionen
+  (Bullseye/Buster) haben ein zu altes Python; das Installationsskript bricht dann mit Hinweis ab.
 * WS2812B-/NeoPixel-Streifen, eigenes 5-V-Netzteil (pro LED bis 60 mA bei Vollweiß)
 * Datenleitung an **GPIO18 (Pin 12)**, Masse von Pi und Netzteil verbinden.
   Empfohlen: Pegelwandler 3,3 V → 5 V (z. B. 74AHCT125) und 330-Ω-Widerstand in der Datenleitung.
@@ -69,6 +72,10 @@ Pi im Router eine feste IP (DHCP-Reservierung) bekommen.
 
 Das Skript erkennt das Pi-Modell (Pi 5 braucht einen anderen NeoPixel-Treiber), legt eine
 virtuelle Umgebung in `/opt/hauswart` an und richtet den systemd-Dienst `hauswart` ein.
+Auf Pi 1–4 schaltet es außerdem den analogen Audioausgang ab (`dtparam=audio=off`), weil
+der LED-Treiber an GPIO18 dieselbe PWM-Einheit nutzt; danach ist **einmal ein Neustart** nötig.
+Auf dem Pi 3 kommt nur das schlanke `rpi_ws281x` zum Einsatz, die Installation dauert dort
+einige Minuten.
 
 | Pfad | Inhalt |
 |---|---|
@@ -90,7 +97,7 @@ Update: `git pull && sudo ./scripts/install.sh` (Konfiguration und Daten bleiben
 
 Siehe [`config.example.yaml`](config.example.yaml). Die wichtigsten Punkte:
 
-* `led.driver`: `neopixel` (Pi 1–4/Zero), `pi5` oder `simulator` (ohne Hardware)
+* `led.driver`: `neopixel` (Pi 1–4/Zero, über rpi_ws281x), `pi5` oder `simulator` (ohne Hardware)
 * `led.count`, `led.gpio`, `led.pixel_order`
 * `heatpump.host`: IP-Adresse der Navigator-Regelung
 * `heatpump.profile`: `navigator_2` (Navigator 2.0/Pro/10) oder `navigator_1x` (Navigator 1.0/1.7)

@@ -18,8 +18,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Raspberry Pi 1-4 / Zero (rpi_ws281x über Adafruit Blinka)
-pi = ["adafruit-blinka", "adafruit-circuitpython-neopixel", "rpi_ws281x"]
+# Raspberry Pi 1-4 / Zero (rpi_ws281x direkt, läuft auch auf 32-bit armhf)
+pi = ["rpi_ws281x>=5.0"]
 # Raspberry Pi 5 (PIO-basierter Treiber)
 pi5 = ["adafruit-blinka", "adafruit-circuitpython-neopixel", "Adafruit-Blinka-Raspberry-Pi5-Neopixel"]
 dev = ["pytest>=8"]

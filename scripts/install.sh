@@ -21,6 +21,12 @@ if [[ "$MODEL" == *"Raspberry Pi 5"* ]]; then
 fi
 echo "Erkanntes Modell: $MODEL -> Treiberpaket [$EXTRA]"
 
+# Python >= 3.11 nötig (Raspberry Pi OS Bookworm oder neuer)
+if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))'; then
+  echo "Python $(python3 -V 2>&1) ist zu alt. Bitte Raspberry Pi OS Bookworm (oder neuer) installieren." >&2
+  exit 1
+fi
+
 apt-get update
 apt-get install -y python3-venv python3-dev build-essential rsync
 
@@ -36,6 +42,20 @@ if [[ ! -f "$CONF_DIR/config.yaml" ]]; then
   echo ">>> Bitte $CONF_DIR/config.yaml anpassen (LED-Anzahl, GPIO, IP der Wärmepumpe)."
 fi
 
+# rpi_ws281x nutzt auf GPIO18 die PWM-Einheit, die sonst der Analog-Audioausgang belegt.
+NEED_REBOOT=0
+if [[ "$EXTRA" == "pi" ]]; then
+  BOOTCFG=/boot/firmware/config.txt
+  [[ -f "$BOOTCFG" ]] || BOOTCFG=/boot/config.txt
+  if [[ -f "$BOOTCFG" ]] && ! grep -qE '^dtparam=audio=off' "$BOOTCFG"; then
+    cp "$BOOTCFG" "$BOOTCFG.hauswart.bak"
+    sed -i -E 's/^dtparam=audio=on/#&  # deaktiviert von hauswart/' "$BOOTCFG"
+    echo "dtparam=audio=off  # hauswart: PWM für LED-Streifen" >> "$BOOTCFG"
+    NEED_REBOOT=1
+    echo "Analog-Audio in $BOOTCFG abgeschaltet (Sicherung: $BOOTCFG.hauswart.bak)."
+  fi
+fi
+
 cp "$APP_DIR/systemd/hauswart.service" /etc/systemd/system/hauswart.service
 systemctl daemon-reload
 systemctl enable hauswart
@@ -44,3 +64,6 @@ systemctl restart hauswart
 IP="$(hostname -I | awk '{print $1}')"
 echo "Fertig. Weboberfläche: http://$IP:8080"
 echo "Logs: journalctl -u hauswart -f"
+if [[ $NEED_REBOOT -eq 1 ]]; then
+  echo ">>> Bitte einmal neu starten (sudo reboot), damit der LED-Streifen funktioniert."
+fi

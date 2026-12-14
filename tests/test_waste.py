@@ -62,3 +62,12 @@ def test_store_dismiss_persists(tmp_path, ics_bytes):
     store = CalendarStore(tmp_path, TZ, lambda: CATS)
     store.dismiss([dt.datetime.now(TZ).date()])
     assert CalendarStore(tmp_path, TZ, lambda: CATS).dismissed() == [dt.datetime.now(TZ).date().isoformat()]
+
+
+def test_coverage_warning(tmp_path, ics_bytes):
+    store = CalendarStore(tmp_path, TZ, lambda: CATS)
+    assert "Kein Abfuhrkalender" in store.coverage_warning(dt.date(2027, 1, 1))
+    store._reparse(ics_bytes)  # Fixture endet mit Restmüll am 11.05.2027
+    assert store.coverage_warning(dt.date(2027, 1, 1)) == ""
+    assert "endet am 11.05.2027" in store.coverage_warning(dt.date(2027, 4, 20))
+    assert "abgelaufen" in store.coverage_warning(dt.date(2027, 6, 1))

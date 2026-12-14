@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Übersicht{% endblock %}
 {% block content %}
+{% if calendar_warning %}
+  <div class="flash error">{{ calendar_warning }} <a href="{{ url_for('calendar') }}">Zum Upload</a></div>
+{% endif %}
 <section class="card">
   <h2>GOA-Licht</h2>
   <div id="strip" class="strip">
