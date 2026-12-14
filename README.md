@@ -36,8 +36,13 @@ Mit „Ist draußen – Licht aus“ wird die Anzeige für diesen Abholtag quitt
 | Meldung ohne Summenstörung | „Meldung Nr. …“ | nichts (einschaltbar) |
 | WP nicht erreichbar (4 Fehlversuche) | „Keine Verbindung“ | letzte LED magenta |
 
-Alternativ kann eine Störung nur an der letzten LED angezeigt werden. Hauswart liest
-ausschließlich, es werden keine Werte in die Wärmepumpe geschrieben und Störungen nicht quittiert.
+Alternativ kann eine Störung nur an der letzten LED angezeigt werden.
+
+> **Nur lesender Zugriff:** Hauswart schreibt niemals auf die Wärmepumpe und quittiert
+> keine Störungen. Abgesichert ist das auf drei Ebenen: Der Code verwendet ausschließlich
+> Lesefunktionen; der Modbus-Client (`ReadOnlyModbusTcpClient`) lässt auf Protokollebene
+> nur die Funktionscodes 03/04 (Register lesen) durch und weist jede andere Anfrage vor
+> dem Senden ab; Tests (`tests/test_heatpump_readonly.py`) prüfen beides.
 
 ## Hardware
 

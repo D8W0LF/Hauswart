@@ -1,6 +1,12 @@
 """Fehlerüberwachung einer IDM-Wärmepumpe (Navigator) per Modbus-TCP.
 
-Es wird ausschließlich gelesen, nie geschrieben.
+SICHERHEIT: Es wird ausschließlich gelesen, nie geschrieben. Das ist dreifach
+abgesichert:
+  1. Der Code ruft nur read_holding_registers/read_input_registers auf.
+  2. ``ReadOnlyModbusTcpClient`` lässt auf Protokollebene nur die Lese-
+     Funktionscodes 3 und 4 durch; jede andere Anfrage (Schreiben, Coils, …)
+     wird vor dem Senden mit ``PermissionError`` abgewiesen.
+  3. Tests prüfen beides (tests/test_heatpump_readonly.py).
 
 Registerbelegung (Quelle: IDM Modbus-TCP-Dokumentation, siehe README):
 
@@ -91,19 +97,45 @@ class ModbusReader(Protocol):
     def close(self) -> None: ...
 
 
+# Modbus-Funktionscodes, die an die Wärmepumpe gesendet werden dürfen
+ALLOWED_FUNCTION_CODES = frozenset({
+    0x03,  # Read Holding Registers
+    0x04,  # Read Input Registers
+})
+
+
+def _readonly_client_class():
+    from pymodbus.client import ModbusTcpClient
+
+    class ReadOnlyModbusTcpClient(ModbusTcpClient):
+        """Modbus-Client, der nur Leseanfragen (FC03/FC04) überhaupt sendet."""
+
+        def execute(self, no_response_expected, request):  # type: ignore[override]
+            fc = getattr(request, "function_code", None)
+            if fc not in ALLOWED_FUNCTION_CODES:
+                raise PermissionError(
+                    f"Modbus-Funktionscode {fc!r} gesperrt: Hauswart greift nur lesend auf die Wärmepumpe zu"
+                )
+            return super().execute(no_response_expected, request)
+
+    return ReadOnlyModbusTcpClient
+
+
 class PymodbusReader:
-    """Dünne Hülle um pymodbus, damit Tests ohne Netzwerk auskommen."""
+    """Dünne, rein lesende Hülle um pymodbus, damit Tests ohne Netzwerk auskommen."""
+
+    KINDS = {"holding": "read_holding_registers", "input": "read_input_registers"}
 
     def __init__(self, cfg: HeatpumpConfig):
-        from pymodbus.client import ModbusTcpClient
-
         self._unit = cfg.unit_id
-        self._client = ModbusTcpClient(cfg.host, port=cfg.port, timeout=cfg.timeout, retries=1)
+        self._client = _readonly_client_class()(cfg.host, port=cfg.port, timeout=cfg.timeout, retries=1)
 
     def read(self, kind: str, address: int, count: int) -> list[int]:
+        if kind not in self.KINDS:
+            raise ValueError(f"Unbekannte Registerart: {kind}")
         if not self._client.connected and not self._client.connect():
             raise ConnectionError("Verbindung zur Wärmepumpe fehlgeschlagen")
-        fn = self._client.read_holding_registers if kind == "holding" else self._client.read_input_registers
+        fn = getattr(self._client, self.KINDS[kind])
         rr = fn(address, count=count, device_id=self._unit)
         if rr.isError():
             raise IOError(f"Modbus-Fehler bei Register {address}: {rr}")
