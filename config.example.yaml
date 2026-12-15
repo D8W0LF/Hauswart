@@ -26,7 +26,7 @@ led:
   # (aus den Fotos abgeleitet, bitte bestätigen). Andere mögliche Pins:
   # 18 (Pin 12), 12 (Pin 32), 19 (Pin 35), 10 (Pin 19, SPI), 21 (Pin 40, PCM)
   gpio: 13
-  count: 30           # Anzahl LEDs
+  count: 65           # Anzahl LEDs (Garage: 65, wie im alten Skript)
   pixel_order: GRB    # GRB (WS2812B üblich), RGB, GRBW, RGBW
   max_brightness: 0.6 # Obergrenze 0.0-1.0 (schont Netzteil und Augen)
 
