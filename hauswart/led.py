@@ -12,7 +12,7 @@ log = logging.getLogger(__name__)
 RGB = tuple[int, int, int]
 OFF: RGB = (0, 0, 0)
 
-BLINK_PERIOD = 1.0  # Sekunden pro Blinkphase
+ALERT_PERIOD = 1.0  # Sekunden pro Farbe im Wechsel Störung/Müll
 CYCLE_PERIOD = 2.0  # Sekunden pro Farbe im Modus "cycle"
 
 
@@ -32,13 +32,17 @@ def render(
     waste_colors: Sequence[RGB],
     layout: str = "segments",
     alert: RGB | None = None,
-    alert_mode: str = "blink",
+    alert_mode: str = "full",
     status_pixel: RGB | None = None,
 ) -> list[RGB]:
     """Berechnet ein Bild für ``count`` LEDs zum Zeitpunkt ``t`` (Sekunden).
 
     * ``waste_colors``: Farben der heute anstehenden Tonnen
-    * ``alert``: Farbe bei Wärmepumpen-Störung (None = keine Störung)
+    * ``alert``: Farbe bei Wärmepumpen-Störung (None = keine Störung).
+      Modus ``full``: ohne fällige Tonne leuchtet der ganze Streifen dauerhaft
+      in der Alarmfarbe; ist eine Tonne fällig, wechselt der ganze Streifen jede
+      Sekunde reihum: Alarmfarbe, Tonne 1, Tonne 2, …
+      Modus ``pixel``: nur die letzte LED zeigt die Alarmfarbe.
     * ``status_pixel``: Farbe für die letzte LED (z. B. Wärmepumpe offline)
     """
     frame: list[RGB] = [OFF] * count
@@ -55,9 +59,9 @@ def render(
                 frame[i] = waste_colors[min(i * n // count, n - 1)]
 
     if alert is not None:
-        if alert_mode == "blink":
-            if int(t // BLINK_PERIOD) % 2 == 0:
-                frame = [alert] * count
+        if alert_mode == "full":
+            sequence = [alert, *waste_colors]
+            frame = [sequence[int(t // ALERT_PERIOD) % len(sequence)]] * count
         else:
             status_pixel = alert
 

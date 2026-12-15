@@ -33,7 +33,7 @@ Mit „Ist draußen – Licht aus“ wird die Anzeige für diesen Abholtag quitt
 
 | Zustand | Weboberfläche | LED-Streifen (Standard) |
 |---|---|---|
-| Summenstörung aktiv | „Störung Nr. …“ in Rot, Eintrag im Verlauf | Ganzer Streifen blinkt rot im Wechsel mit der Müllanzeige |
+| Summenstörung aktiv | „Störung Nr. …“ in Rot, Eintrag im Verlauf | Ganzer Streifen dauerhaft rot, rund um die Uhr. Ist gleichzeitig eine Tonne fällig, wechselt der Streifen jede Sekunde: Rot → Müllfarbe (→ weitere Müllfarben) → Rot … |
 | Meldung ohne Summenstörung | „Meldung Nr. …“ | nichts (einschaltbar) |
 | WP nicht erreichbar (4 Fehlversuche) | „Keine Verbindung“ | letzte LED magenta |
 

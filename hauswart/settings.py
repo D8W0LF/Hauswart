@@ -38,9 +38,11 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "heatpump_alert": {
         "enabled": True,
         "color": "#ff0000",
-        # blink  = ganzer Streifen blinkt in der Alarmfarbe (im Wechsel mit der Müllanzeige)
-        # pixel  = nur die letzte LED leuchtet dauerhaft in der Alarmfarbe
-        "mode": "blink",
+        # full  = ganzer Streifen dauerhaft in der Alarmfarbe, unabhängig vom
+        #         Leuchtzeitraum; ist eine Tonne fällig, sekündlicher Wechsel
+        #         Alarmfarbe -> Müllfarbe(n)
+        # pixel = nur die letzte LED leuchtet dauerhaft in der Alarmfarbe
+        "mode": "full",
         # Auch reine Meldungen (Nachrichtennummer ohne Summenstörung) anzeigen
         "alert_on_message": False,
         # Verbindungsverlust zur Wärmepumpe an der letzten LED anzeigen
@@ -106,7 +108,9 @@ def validate(s: dict[str, Any]) -> dict[str, Any]:
     for key in ("color", "offline_color"):
         if not HEX_COLOR.match(str(h[key])):
             raise SettingsError(f"Ungültige Farbe: {h[key]}")
-    if h["mode"] not in ("blink", "pixel"):
+    if h["mode"] == "blink":  # Name aus Version 0.1-Entwurf
+        h["mode"] = "full"
+    if h["mode"] not in ("full", "pixel"):
         raise SettingsError("Unbekannter Alarmmodus.")
     for key in ("enabled", "alert_on_message", "show_offline"):
         h[key] = bool(h[key])
