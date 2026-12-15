@@ -61,6 +61,26 @@ def create_app(ctrl: Controller) -> Flask:
     def inject():
         return {"categories": {c["key"]: c for c in ctrl.settings.get()["categories"]}}
 
+    @app.get("/manifest.webmanifest")
+    def manifest():
+        # ohne Login, damit Browser das Homescreen-Icon laden können
+        return jsonify({
+            "name": "Hauswart",
+            "short_name": "Hauswart",
+            "start_url": url_for("index"),
+            "display": "standalone",
+            "background_color": "#1e293b",
+            "theme_color": "#1e293b",
+            "icons": [
+                {"src": url_for("static", filename=f"icon-{n}.png"), "sizes": f"{n}x{n}", "type": "image/png"}
+                for n in (192, 512)
+            ] + [{"src": url_for("static", filename="icon.svg"), "sizes": "any", "type": "image/svg+xml"}],
+        }), 200, {"Content-Type": "application/manifest+json"}
+
+    @app.get("/favicon.ico")
+    def favicon():
+        return redirect(url_for("static", filename="icon-32.png"))
+
     # -- Status ----------------------------------------------------------------
     def status_payload() -> dict:
         keys, days = ctrl.current_waste()

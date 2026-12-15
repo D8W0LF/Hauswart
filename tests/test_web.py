@@ -61,3 +61,12 @@ def test_basic_auth(tmp_path):
     c = create_app(Controller(cfg)).test_client()
     assert c.get("/").status_code == 401
     assert c.get("/", auth=("admin", "geheim")).status_code == 200
+
+
+def test_icons_and_manifest(client):
+    c, _ = client
+    m = c.get("/manifest.webmanifest")
+    assert m.status_code == 200 and m.get_json()["name"] == "Hauswart"
+    for icon in m.get_json()["icons"]:
+        assert c.get(icon["src"]).status_code == 200
+    assert 'rel="apple-touch-icon"' in c.get("/").get_data(as_text=True)
