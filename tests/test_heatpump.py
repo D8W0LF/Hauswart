@@ -96,3 +96,20 @@ def test_active_fault_not_relogged_after_restart(tmp_path):
     make_monitor(tmp_path, reader).poll_once()
     s = make_monitor(tmp_path, reader).poll_once()
     assert len(s.history) == 1
+
+
+class SparseNavigatorReader(FakeReader):
+    """Verhält sich wie ein echter Navigator: 1091..1098 sind nicht belegt."""
+
+    def read(self, kind, address, count):
+        if kind == "holding" and any(1091 <= a <= 1098 for a in range(address, address + count)):
+            raise IOError(f"Modbus-Fehler bei Register {address}: Illegal Data Address")
+        return super().read(kind, address, count)
+
+
+def test_navigator2_skips_unmapped_registers(tmp_path):
+    from hauswart.heatpump import read_navigator_2
+
+    reading = read_navigator_2(SparseNavigatorReader(nav2_regs(sum_alarm=1, mode=4)))
+    assert reading.fault is True
+    assert reading.hp_mode == 4

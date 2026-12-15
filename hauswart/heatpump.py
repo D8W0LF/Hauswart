@@ -147,11 +147,14 @@ class PymodbusReader:
 
 def read_navigator_2(reader: ModbusReader) -> HeatpumpReading:
     base = reader.read("holding", 1000, 6)      # 1000..1005
-    status = reader.read("holding", 1090, 10)   # 1090..1099
+    # 1090 und 1099 einzeln lesen: Die Register dazwischen sind beim Navigator
+    # nicht belegt, ein Block 1090..1099 wird mit "Illegal Data Address" abgelehnt.
+    hp_mode = reader.read("holding", 1090, 1)[0]
+    sum_alarm = reader.read("holding", 1099, 1)[0]
     return HeatpumpReading(
-        fault=decode_uchar(status[9]) != 0,
+        fault=decode_uchar(sum_alarm) != 0,
         error_number=base[4],
-        hp_mode=decode_uchar(status[0]),
+        hp_mode=decode_uchar(hp_mode),
         system_mode=decode_uchar(base[5]),
         outdoor_temp=round(decode_float(base[0], base[1]), 1),
     )
