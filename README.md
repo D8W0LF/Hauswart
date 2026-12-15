@@ -54,16 +54,17 @@ Alternativ kann eine Störung nur an der letzten LED angezeigt werden.
 * Datenleitung an einen PWM-fähigen GPIO, Masse von Pi und Netzteil verbinden,
   Pegelwandler 3,3 V → 5 V in der Datenleitung.
 
-**Aufbau in der Garage** (aus Fotos abgeleitet, Stand 15.12.2026):
+**Aufbau in der Garage** (Stand 15.12.2026):
 
 | Bauteil | Anschluss |
 |---|---|
 | Raspberry Pi 3 Model B | Lochraster-Aufsatz auf der GPIO-Leiste |
 | Netzteil Mean Well, 5 V / 2,4 A | +5 V und GND an die Schraubklemme (Streifen) und an Pin 2/4 (5 V) und Pin 6 (GND) |
 | 4-Kanal-Pegelwandler (BSS138) | LV an 3,3 V, HV an 5 V, GND gemeinsam |
-| Datenleitung | GPIO13 (Pin 33) → LV4 → HV4 → mittlere Schraubklemme → DIN des Streifens |
+| Datenleitung | GPIO18 (Pin 12, wie im bisherigen Skript) → Pegelwandler → mittlere Schraubklemme → DIN des Streifens |
 
-GPIO13 nutzt den PWM-Kanal 1, den das Programm automatisch wählt. Wird ein anderer Pin
+Das Programm wählt den passenden PWM-Kanal automatisch. Ansteuerbar sind nur
+GPIO 10, 12, 13, 18, 19 und 21. Wird ein anderer Pin
 verwendet, nur `led.gpio` in der `config.yaml` ändern.
 * Die IDM-Regelung muss im Netzwerk erreichbar sein und Modbus-TCP muss aktiviert sein
   (Gebäudeleittechnik/Modbus TCP in der Navigator-Fachmann-Ebene bzw. durch den IDM-Service; Port 502).
