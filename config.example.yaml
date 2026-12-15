@@ -22,10 +22,11 @@ led:
   # pi5       = Raspberry Pi 5
   # simulator = keine Hardware, nur Log/Weboberfläche (zum Testen)
   driver: neopixel
-  # Garagen-Aufbau: GPIO18 = Pin 12, wie im bisherigen, funktionierenden Skript.
+  # Garagen-Aufbau: grünes Datenkabel an der äußeren Stiftreihe, 5. Pin von unten
+  # (USB-Buchsen unten) = Pin 32 = GPIO12 (PWM0).
   # rpi_ws281x kann nur diese Pins ansteuern:
   # 18 (Pin 12), 12 (Pin 32), 13 (Pin 33), 19 (Pin 35), 10 (Pin 19, SPI), 21 (Pin 40, PCM)
-  gpio: 18
+  gpio: 12
   count: 65           # Anzahl LEDs (Garage: 65, wie im alten Skript)
   pixel_order: GRB    # GRB (WS2812B üblich), RGB, GRBW, RGBW
   max_brightness: 0.6 # Obergrenze 0.0-1.0 (schont Netzteil und Augen)
