@@ -40,13 +40,14 @@
 
 <section class="card">
   <h2>Wärmepumpen-Alarm am Streifen</h2>
+  <p class="muted">Eine Störung wird rund um die Uhr angezeigt, unabhängig vom Leuchtzeitraum.</p>
   {% if not hp_enabled %}<p class="muted">Die Überwachung ist in der config.yaml deaktiviert.</p>{% endif %}
   <div class="grid">
     <label><input type="checkbox" name="alert_enabled" {% if s.heatpump_alert.enabled %}checked{% endif %}> Störung am Streifen anzeigen</label>
     <label>Alarmfarbe <input type="color" name="alert_color" value="{{ s.heatpump_alert.color }}"></label>
     <label>Darstellung
       <select name="alert_mode">
-        <option value="blink" {% if s.heatpump_alert.mode == 'blink' %}selected{% endif %}>Ganzer Streifen blinkt</option>
+        <option value="full" {% if s.heatpump_alert.mode == 'full' %}selected{% endif %}>Ganzer Streifen rot (bei fälliger Tonne sekündlicher Farbwechsel)</option>
         <option value="pixel" {% if s.heatpump_alert.mode == 'pixel' %}selected{% endif %}>Nur letzte LED</option>
       </select>
     </label>

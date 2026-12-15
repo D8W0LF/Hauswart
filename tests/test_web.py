@@ -70,3 +70,22 @@ def test_icons_and_manifest(client):
     for icon in m.get_json()["icons"]:
         assert c.get(icon["src"]).status_code == 200
     assert 'rel="apple-touch-icon"' in c.get("/").get_data(as_text=True)
+
+
+def test_fault_shown_outside_display_window(client):
+    """Störung leuchtet unabhängig vom Leuchtzeitraum (kein Kalender geladen)."""
+    import datetime as dt
+    _, ctrl = client
+    ctrl.heatpump.status.enabled = True
+    ctrl.heatpump.status.fault = True
+    frame, _ = ctrl.frame(dt.datetime(2027, 3, 3, 3, 0, tzinfo=ctrl.tz), t=0.2)
+    assert set(frame) == {(255, 0, 0)}
+    frame, _ = ctrl.frame(dt.datetime(2027, 3, 3, 3, 0, tzinfo=ctrl.tz), t=1.2)
+    assert set(frame) == {(255, 0, 0)}
+
+
+def test_legacy_blink_mode_migrated(tmp_path):
+    from hauswart.settings import SettingsStore
+    from hauswart.storage import write_json
+    write_json(tmp_path / "settings.json", {"heatpump_alert": {"mode": "blink"}})
+    assert SettingsStore(tmp_path / "settings.json").get()["heatpump_alert"]["mode"] == "full"
