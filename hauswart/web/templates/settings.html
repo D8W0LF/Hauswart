@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Einstellungen{% endblock %}
+{% block content %}
+<form method="post" action="{{ url_for('settings_save') }}">
+<section class="card">
+  <h2>Müllarten und Farben</h2>
+  <p class="muted">Ein Termin gehört zu einer Müllart, wenn einer der Suchbegriffe (durch Komma getrennt) im Termintitel vorkommt.</p>
+  <table id="cats">
+    <tr><th>Kürzel</th><th>Name</th><th>Farbe</th><th>Suchbegriffe</th><th></th></tr>
+    {% for c in s.categories %}
+    <tr>
+      <td><input name="cat_key" value="{{ c.key }}" size="8" pattern="[a-z0-9_\-]{1,32}" required></td>
+      <td><input name="cat_name" value="{{ c.name }}" required></td>
+      <td><input type="color" name="cat_color" value="{{ c.color }}"></td>
+      <td><input name="cat_keywords" value="{{ c.keywords | join(', ') }}" required></td>
+      <td><button type="button" class="link" onclick="this.closest('tr').remove()">entfernen</button></td>
+    </tr>
+    {% endfor %}
+  </table>
+  <button type="button" onclick="addCat()">Müllart hinzufügen</button>
+</section>
+
+<section class="card">
+  <h2>Leuchtzeitraum</h2>
+  <div class="grid">
+    <label>Beginn (Tage vor Abholung)
+      <input type="number" name="start_days_before" min="0" max="7" value="{{ s.display.start_days_before }}">
+    </label>
+    <label>ab Uhrzeit <input type="time" name="start_time" value="{{ s.display.start_time }}"></label>
+    <label>Ende am Abholtag um <input type="time" name="end_time" value="{{ s.display.end_time }}"></label>
+    <label>Helligkeit <input type="range" name="brightness" min="0" max="100" value="{{ (s.display.brightness * 100) | int }}"></label>
+    <label>Mehrere Tonnen
+      <select name="layout">
+        <option value="segments" {% if s.display.layout == 'segments' %}selected{% endif %}>Streifen aufteilen</option>
+        <option value="cycle" {% if s.display.layout == 'cycle' %}selected{% endif %}>Farben abwechseln</option>
+      </select>
+    </label>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Wärmepumpen-Alarm am Streifen</h2>
+  {% if not hp_enabled %}<p class="muted">Die Überwachung ist in der config.yaml deaktiviert.</p>{% endif %}
+  <div class="grid">
+    <label><input type="checkbox" name="alert_enabled" {% if s.heatpump_alert.enabled %}checked{% endif %}> Störung am Streifen anzeigen</label>
+    <label>Alarmfarbe <input type="color" name="alert_color" value="{{ s.heatpump_alert.color }}"></label>
+    <label>Darstellung
+      <select name="alert_mode">
+        <option value="blink" {% if s.heatpump_alert.mode == 'blink' %}selected{% endif %}>Ganzer Streifen blinkt</option>
+        <option value="pixel" {% if s.heatpump_alert.mode == 'pixel' %}selected{% endif %}>Nur letzte LED</option>
+      </select>
+    </label>
+    <label><input type="checkbox" name="alert_alert_on_message" {% if s.heatpump_alert.alert_on_message %}checked{% endif %}> Auch bei Meldungen ohne Störung</label>
+    <label><input type="checkbox" name="alert_show_offline" {% if s.heatpump_alert.show_offline %}checked{% endif %}> Verbindungsverlust an letzter LED zeigen</label>
+    <label>Farbe Verbindungsverlust <input type="color" name="offline_color" value="{{ s.heatpump_alert.offline_color }}"></label>
+  </div>
+</section>
+<button type="submit" class="primary">Speichern</button>
+</form>
+
+<section class="card">
+  <h2>Farbtest</h2>
+  <p class="muted">Zeigt die gespeicherten Farben 10 Sekunden lang am Streifen.</p>
+  <form method="post" action="{{ url_for('settings_test') }}" class="buttons">
+    {% for c in s.categories %}
+      <button name="what" value="{{ c.key }}" class="badge" style="--c: {{ c.color }}">{{ c.name }}</button>
+    {% endfor %}
+    <button name="what" value="all">Alle</button>
+    <button name="what" value="alert">Alarm</button>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+function addCat() {
+  const row = document.createElement("tr");
+  row.innerHTML = `<td><input name="cat_key" size="8" pattern="[a-z0-9_\\-]{1,32}" required></td>
+    <td><input name="cat_name" required></td>
+    <td><input type="color" name="cat_color" value="#ffffff"></td>
+    <td><input name="cat_keywords" required></td>
+    <td><button type="button" class="link" onclick="this.closest('tr').remove()">entfernen</button></td>`;
+  document.getElementById("cats").appendChild(row);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Kalender{% endblock %}
+{% block content %}
+{% if calendar_warning %}<div class="flash error">{{ calendar_warning }}</div>{% endif %}
+<section class="card">
+  <h2>Kalenderdatei hochladen</h2>
+  <form method="post" action="{{ url_for('calendar_upload') }}" enctype="multipart/form-data">
+    <input type="file" name="file" accept=".ics,text/calendar" required>
+    <button type="submit">Hochladen</button>
+  </form>
+  <p class="muted">ICS-Datei vom Entsorger (z. B. Abfallkalender-Export). Der bisherige Kalender wird ersetzt.</p>
+</section>
+
+<details class="card">
+  <summary>Optional: Kalender automatisch aus dem Internet abrufen</summary>
+  <form method="post" action="{{ url_for('calendar_url') }}">
+    <label>ICS-Adresse
+      <input type="url" name="url" value="{{ url }}" placeholder="https://… oder webcal://…" pattern="(https?|webcal)://.*">
+    </label>
+    <button type="submit">Speichern und abrufen</button>
+  </form>
+  <p class="muted">Nur nötig, falls der Entsorger einmal einen Abo-Link anbietet. Leer lassen = nur Upload.</p>
+</details>
+
+<section class="card">
+  <h2>Status</h2>
+  <table>
+    <tr><td>Quelle</td><td>{{ info.source or '–' }}</td></tr>
+    <tr><td>Geladen</td><td>{{ info.loaded_at | zeit }}</td></tr>
+    <tr><td>Termine</td><td>{{ info.event_count }}</td></tr>
+    {% if info.last_error %}<tr><td>Fehler</td><td class="bad">{{ info.last_error }}</td></tr>{% endif %}
+  </table>
+  {% if info.unmatched %}
+    <p class="warn">Nicht zugeordnete Termine (Suchbegriffe in den <a href="{{ url_for('settings') }}">Einstellungen</a> ergänzen):</p>
+    <ul>{% for u in info.unmatched %}<li>{{ u }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Termine</h2>
+  <table>
+    {% for p in upcoming %}
+    <tr>
+      <td>{{ p.date | datum }}</td>
+      <td>{{ p.summary }}</td>
+      <td>{% for k in p.categories %}<span class="badge" style="--c: {{ categories[k].color if k in categories else '#888' }}">{{ categories[k].name if k in categories else k }}</span>{% endfor %}</td>
+    </tr>
+    {% else %}
+    <tr><td class="muted">Keine Termine.</td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% endblock %}

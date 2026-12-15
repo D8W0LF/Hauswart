@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Hauswart</title>
+  <rect width="512" height="512" rx="112" fill="#1e293b"/>
+  <!-- Haus -->
+  <path d="M256 78 L438 230 L404 230 L404 420 L108 420 L108 230 L74 230 Z" fill="#f8fafc"/>
+  <!-- LED-Leiste unter dem Dach -->
+  <rect x="140" y="214" width="232" height="34" rx="17" fill="#0f172a"/>
+  <circle cx="170" cy="231" r="11" fill="#ffffff"/>
+  <circle cx="227" cy="231" r="11" fill="#22c55e"/>
+  <circle cx="285" cy="231" r="11" fill="#3b82f6"/>
+  <circle cx="342" cy="231" r="11" fill="#f59e0b"/>
+  <!-- Mülltonne -->
+  <rect x="194" y="282" width="124" height="16" rx="6" fill="#334155"/>
+  <rect x="234" y="270" width="44" height="14" rx="6" fill="#334155"/>
+  <path d="M204 304 H308 L298 404 H214 Z" fill="#334155"/>
+  <path d="M236 322 V386 M256 322 V386 M276 322 V386" stroke="#f8fafc" stroke-width="9" stroke-linecap="round"/>
+</svg>

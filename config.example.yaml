@@ -1,0 +1,46 @@
+# Hauswart – Systemkonfiguration
+# Kopie nach /etc/hauswart/config.yaml. Änderungen erfordern einen Neustart
+# des Dienstes (sudo systemctl restart hauswart).
+# Farben, Leuchtzeitraum und Müllarten werden in der Weboberfläche gepflegt
+# und in <data_dir>/settings.json gespeichert.
+
+data_dir: /var/lib/hauswart
+timezone: Europe/Berlin
+log_level: INFO
+
+web:
+  host: 0.0.0.0
+  port: 8080
+  # Optional: Benutzername/Passwort für die Weboberfläche (HTTP Basic Auth).
+  # Leer lassen = kein Login.
+  username: ""
+  password: ""
+
+led:
+  # neopixel  = Raspberry Pi 1-4/Zero (rpi_ws281x, root nötig; bei PWM-Pins
+  #             muss der Analog-Audioausgang aus sein, macht install.sh)
+  # pi5       = Raspberry Pi 5
+  # simulator = keine Hardware, nur Log/Weboberfläche (zum Testen)
+  driver: neopixel
+  # Garagen-Aufbau: grünes Datenkabel an der äußeren Stiftreihe, 5. Pin von unten
+  # (USB-Buchsen unten) = Pin 32 = GPIO12 (PWM0).
+  # rpi_ws281x kann nur diese Pins ansteuern:
+  # 18 (Pin 12), 12 (Pin 32), 13 (Pin 33), 19 (Pin 35), 10 (Pin 19, SPI), 21 (Pin 40, PCM)
+  gpio: 12
+  count: 65           # Anzahl LEDs (Garage: 65, wie im alten Skript)
+  pixel_order: GRB    # GRB (WS2812B üblich), RGB, GRBW, RGBW
+  max_brightness: 0.6 # Obergrenze 0.0-1.0 (schont Netzteil und Augen)
+
+heatpump:
+  enabled: true
+  host: 192.168.1.50  # IP des IDM Navigator
+  port: 502
+  unit_id: 1
+  # Navigator 2.0 / Pro / 10 (Holding-Register ab 1000) oder "navigator_1x"
+  # für Navigator 1.0/1.7 (Input-Register, Störungsnummer in 1500).
+  profile: navigator_2
+  poll_interval: 30   # Sekunden
+  timeout: 5
+  # Nach so vielen fehlgeschlagenen Abfragen in Folge gilt die Verbindung
+  # als gestört (wird separat von einer echten WP-Störung angezeigt).
+  offline_after_failures: 4
