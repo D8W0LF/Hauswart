@@ -51,8 +51,20 @@ Alternativ kann eine Störung nur an der letzten LED angezeigt werden.
   **Raspberry Pi OS Bookworm oder neuer** (32- oder 64-bit, Lite reicht). Ältere Versionen
   (Bullseye/Buster) haben ein zu altes Python; das Installationsskript bricht dann mit Hinweis ab.
 * WS2812B-/NeoPixel-Streifen, eigenes 5-V-Netzteil (pro LED bis 60 mA bei Vollweiß)
-* Datenleitung an **GPIO18 (Pin 12)**, Masse von Pi und Netzteil verbinden.
-  Empfohlen: Pegelwandler 3,3 V → 5 V (z. B. 74AHCT125) und 330-Ω-Widerstand in der Datenleitung.
+* Datenleitung an einen PWM-fähigen GPIO, Masse von Pi und Netzteil verbinden,
+  Pegelwandler 3,3 V → 5 V in der Datenleitung.
+
+**Aufbau in der Garage** (aus Fotos abgeleitet, Stand 15.12.2026):
+
+| Bauteil | Anschluss |
+|---|---|
+| Raspberry Pi 3 Model B | Lochraster-Aufsatz auf der GPIO-Leiste |
+| Netzteil Mean Well, 5 V / 2,4 A | +5 V und GND an die Schraubklemme (Streifen) und an Pin 2/4 (5 V) und Pin 6 (GND) |
+| 4-Kanal-Pegelwandler (BSS138) | LV an 3,3 V, HV an 5 V, GND gemeinsam |
+| Datenleitung | GPIO13 (Pin 33) → LV4 → HV4 → mittlere Schraubklemme → DIN des Streifens |
+
+GPIO13 nutzt den PWM-Kanal 1, den das Programm automatisch wählt. Wird ein anderer Pin
+verwendet, nur `led.gpio` in der `config.yaml` ändern.
 * Die IDM-Regelung muss im Netzwerk erreichbar sein und Modbus-TCP muss aktiviert sein
   (Gebäudeleittechnik/Modbus TCP in der Navigator-Fachmann-Ebene bzw. durch den IDM-Service; Port 502).
 
@@ -73,7 +85,7 @@ Pi im Router eine feste IP (DHCP-Reservierung) bekommen.
 Das Skript erkennt das Pi-Modell (Pi 5 braucht einen anderen NeoPixel-Treiber), legt eine
 virtuelle Umgebung in `/opt/hauswart` an und richtet den systemd-Dienst `hauswart` ein.
 Auf Pi 1–4 schaltet es außerdem den analogen Audioausgang ab (`dtparam=audio=off`), weil
-der LED-Treiber an GPIO18 dieselbe PWM-Einheit nutzt; danach ist **einmal ein Neustart** nötig.
+der LED-Treiber an GPIO13/18 dieselbe PWM-Einheit nutzt; danach ist **einmal ein Neustart** nötig.
 Auf dem Pi 3 kommt nur das schlanke `rpi_ws281x` zum Einsatz, die Installation dauert dort
 einige Minuten.
 

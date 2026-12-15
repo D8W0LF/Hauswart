@@ -20,7 +20,7 @@ class WebConfig:
 @dataclass
 class LedConfig:
     driver: str = "simulator"
-    gpio: int = 18
+    gpio: int = 13
     count: int = 30
     pixel_order: str = "GRB"
     max_brightness: float = 0.6

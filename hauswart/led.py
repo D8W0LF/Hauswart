@@ -106,7 +106,7 @@ WS281X_CHANNELS = {12: 0, 18: 0, 10: 0, 21: 0, 13: 1, 19: 1}
 class Ws281xDriver(LedDriver):
     """Raspberry Pi 1-4 / Zero: rpi_ws281x direkt (ohne Adafruit Blinka).
 
-    Benötigt root. Bei GPIO18 (PWM) muss der analoge Audioausgang abgeschaltet
+    Benötigt root. Bei PWM-Pins (GPIO12/13/18/19) muss der analoge Audioausgang abgeschaltet
     sein (``dtparam=audio=off``), das erledigt scripts/install.sh.
     """
 

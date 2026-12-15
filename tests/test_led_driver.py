@@ -47,3 +47,8 @@ def test_ws281x_rejects_unsupported_gpio(fake_ws281x):
 def test_falls_back_to_simulator_without_hardware(monkeypatch):
     monkeypatch.setitem(sys.modules, "rpi_ws281x", None)  # Import schlägt fehl
     assert isinstance(create_driver(LedConfig(driver="neopixel")), SimulatorDriver)
+
+
+def test_ws281x_gpio13_uses_pwm_channel_1(fake_ws281x):
+    drv = Ws281xDriver(LedConfig(driver="neopixel", gpio=13, count=3))
+    assert drv._strip.pin == 13 and drv._strip.kw["channel"] == 1

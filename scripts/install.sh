@@ -42,7 +42,7 @@ if [[ ! -f "$CONF_DIR/config.yaml" ]]; then
   echo ">>> Bitte $CONF_DIR/config.yaml anpassen (LED-Anzahl, GPIO, IP der Wärmepumpe)."
 fi
 
-# rpi_ws281x nutzt auf GPIO18 die PWM-Einheit, die sonst der Analog-Audioausgang belegt.
+# rpi_ws281x nutzt auf GPIO12/13/18/19 die PWM-Einheit, die sonst der Analog-Audioausgang belegt.
 NEED_REBOOT=0
 if [[ "$EXTRA" == "pi" ]]; then
   BOOTCFG=/boot/firmware/config.txt

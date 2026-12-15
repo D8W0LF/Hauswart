@@ -17,12 +17,15 @@ web:
   password: ""
 
 led:
-  # neopixel  = Raspberry Pi 1-4/Zero (rpi_ws281x, root nötig; bei GPIO18
+  # neopixel  = Raspberry Pi 1-4/Zero (rpi_ws281x, root nötig; bei PWM-Pins
   #             muss der Analog-Audioausgang aus sein, macht install.sh)
   # pi5       = Raspberry Pi 5
   # simulator = keine Hardware, nur Log/Weboberfläche (zum Testen)
   driver: neopixel
-  gpio: 18            # GPIO18 = Pin 12 (PWM). Alternativen: 12, 13, 19, 10 (SPI), 21 (PCM)
+  # Garagen-Aufbau: Datenleitung über den Pegelwandler (Kanal 4) an GPIO13 = Pin 33
+  # (aus den Fotos abgeleitet, bitte bestätigen). Andere mögliche Pins:
+  # 18 (Pin 12), 12 (Pin 32), 19 (Pin 35), 10 (Pin 19, SPI), 21 (Pin 40, PCM)
+  gpio: 13
   count: 30           # Anzahl LEDs
   pixel_order: GRB    # GRB (WS2812B üblich), RGB, GRBW, RGBW
   max_brightness: 0.6 # Obergrenze 0.0-1.0 (schont Netzteil und Augen)
